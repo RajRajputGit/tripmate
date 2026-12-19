@@ -1,0 +1,26 @@
+tripmate-destination-data/
+tripmate-takehome-technical-assessment (2).md
+.gemini/
+GEMINI.md
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python & uv artifacts
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Logs & generated vector store artifacts
+logs/
+.chroma/
+chroma_db/
+
+.env
