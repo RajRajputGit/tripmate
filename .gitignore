@@ -24,3 +24,6 @@ logs/
 chroma_db/
 
 .env
+
+presentation_outline.md
+

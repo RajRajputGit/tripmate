@@ -16,6 +16,11 @@ TripMate currently supports **4 destinations** backed by the local reference dat
 
 ## Architecture
 
+![TripMate System Architecture](docs/architecture.png)
+
+<details>
+<summary>Detailed Flow Diagram (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
     U["User / CLI (cli.py)"] -->|"query: str"| O["LangGraph Orchestrator (agent/orchestrator.py)"]
@@ -40,6 +45,8 @@ flowchart LR
     OUT --> U
 ```
 
+</details>
+
 ### Repository Layout
 
 ```text
@@ -49,6 +56,8 @@ tripmate/
 ├── pyproject.toml
 ├── uv.lock
 ├── README.md
+├── docs/
+│   └── architecture.png
 ├── examples/
 │   └── sample_traces.md
 ├── src/tripmate/
