@@ -70,6 +70,28 @@ def live_settings() -> Settings:
     return settings
 
 
+@pytest.fixture(scope="session")
+def live_rag_service():
+    """Build and cache one live RAGService index per pytest session to respect API rate limits."""
+    from tripmate.services.rag_service import RAGService, build_embedder
+
+    settings = load_settings()
+    try:
+        validate_live_credentials(settings)
+    except ValueError as exc:
+        pytest.fail(f"Live test requires valid credentials: {exc}", pytrace=False)
+
+    embedder = build_embedder(settings)
+    rag = RAGService(
+        data_dir=settings.data_dir,
+        embedder=embedder,
+        top_k=settings.rag_top_k,
+        min_score=settings.rag_min_score,
+    )
+    rag.build_index()
+    return rag
+
+
 @pytest.fixture
 def fake_embedder() -> FakeEmbedder:
     """Provide a deterministic offline embedder instance."""

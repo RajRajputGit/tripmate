@@ -64,7 +64,8 @@ tripmate/
 │   ├── agent/
 │   │   ├── prompts.py         # Concise system prompt (grounding, scope, disclaimers, multi-tool)
 │   │   └── orchestrator.py    # Bounded LangGraph StateGraph + trace assembly
-│   └── cli.py                 # Minimal CLI (--query, --verbose, interactive single-turn loop)
+│   ├── cli.py                 # Minimal CLI (--query, --verbose, interactive single-turn loop)
+│   └── app.py                 # Streamlit chat UI (--verbose trace toggle, example queries)
 └── tests/
     ├── conftest.py
     ├── test_config_and_logging.py
@@ -72,7 +73,8 @@ tripmate/
     ├── test_weather_tool.py
     ├── test_tool_wrappers.py
     ├── test_tool_selection.py
-    └── test_integration.py
+    ├── test_integration.py
+    └── test_streamlit_app.py
 ```
 
 ---
@@ -106,15 +108,20 @@ Key environment variables (all documented in `.env.example`):
 - `TRIPMATE_RAG_TOP_K=3`, `TRIPMATE_RAG_MIN_SCORE=0.35`
 - `TRIPMATE_MAX_TOOL_ITERATIONS=5`, `TRIPMATE_TIMEOUT_SECONDS=15`, `TRIPMATE_LOG_LEVEL=INFO`
 
-### 4. Run the CLI
-Single query with visible reasoning trace:
+### 4. Run the CLI or Streamlit UI
+Single CLI query with visible reasoning trace:
 ```bash
 uv run tripmate --query "What should I pack for Bangkok in July?" --verbose
 ```
 
-Interactive single-turn mode:
+Interactive CLI single-turn mode:
 ```bash
 uv run tripmate
+```
+
+Streamlit web interface:
+```bash
+uv run streamlit run src/tripmate/app.py
 ```
 
 ### 5. Run the Automated Tests

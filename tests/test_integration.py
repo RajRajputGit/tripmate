@@ -10,21 +10,17 @@ import pytest
 from tripmate.agent.orchestrator import TripMateOrchestrator, build_chat_model
 from tripmate.config import get_configured_secrets, load_settings, validate_live_credentials
 from tripmate.logging_utils import StructuredLogger
-from tripmate.services.rag_service import RAGService, build_embedder
 from tripmate.services.weather_service import WeatherService
 from tripmate.tools.definitions import build_tools
 
 
 @pytest.mark.live
-def test_live_rag_retrieval_calibration_and_unlisted_rejection(live_settings) -> None:
-    embedder = build_embedder(live_settings)
-    rag = RAGService(
-        data_dir=live_settings.data_dir,
-        embedder=embedder,
-        top_k=live_settings.rag_top_k,
-        min_score=live_settings.rag_min_score,
-    )
-    assert rag.build_index() == 20
+def test_live_rag_retrieval_calibration_and_unlisted_rejection(
+    live_settings,
+    live_rag_service,
+) -> None:
+    assert live_rag_service.is_indexed is True
+    assert len(live_rag_service.chunks) == 20
 
     checks = [
         ("Tokyo visa requirements", "Tokyo, Japan", "VISA & ENTRY"),
@@ -34,18 +30,21 @@ def test_live_rag_retrieval_calibration_and_unlisted_rejection(live_settings) ->
         ("Reykjavik safety and health", "Reykjavik, Iceland", "SAFETY & HEALTH"),
     ]
     for query, expected_city, expected_section in checks:
-        scored = rag.search_with_scores(query)
+        scored = live_rag_service.search_with_scores(query)
         assert scored, f"Expected live RAG matches for {query!r}"
         top_doc, top_score = scored[0]
         assert f"[City: {expected_city} | Section: {expected_section}]" in top_doc
         assert top_score >= live_settings.rag_min_score
 
-    assert rag.search("Cairo visa rules") == []
-    assert rag.search("Sydney packing tips") == []
+    assert live_rag_service.search("Cairo visa rules") == []
+    assert live_rag_service.search("Sydney packing tips") == []
 
 
 @pytest.mark.live
-def test_end_to_end_multi_tool_packing_flow_and_log_hygiene(live_settings) -> None:
+def test_end_to_end_multi_tool_packing_flow_and_log_hygiene(
+    live_settings,
+    live_rag_service,
+) -> None:
     stream = io.StringIO()
     secrets = get_configured_secrets(live_settings)
     logger = StructuredLogger(
@@ -54,16 +53,8 @@ def test_end_to_end_multi_tool_packing_flow_and_log_hygiene(live_settings) -> No
         extra_secrets=secrets,
     )
 
-    embedder = build_embedder(live_settings)
-    rag = RAGService(
-        data_dir=live_settings.data_dir,
-        embedder=embedder,
-        top_k=live_settings.rag_top_k,
-        min_score=live_settings.rag_min_score,
-    )
-    rag.build_index()
     weather = WeatherService()
-    tools, _ = build_tools(rag, weather, logger=logger)
+    tools, _ = build_tools(live_rag_service, weather, logger=logger)
     chat_model = build_chat_model(live_settings)
 
     orchestrator = TripMateOrchestrator(
@@ -103,7 +94,7 @@ def test_end_to_end_multi_tool_packing_flow_and_log_hygiene(live_settings) -> No
 
 
 @pytest.mark.live
-def test_multi_tool_partial_failure_degrades_gracefully() -> None:
+def test_multi_tool_partial_failure_degrades_gracefully(live_rag_service) -> None:
     settings = load_settings()
     try:
         validate_live_credentials(settings)
@@ -118,15 +109,7 @@ def test_multi_tool_partial_failure_degrades_gracefully() -> None:
         def get_forecast(self, city: str, date_or_month: str) -> dict:
             raise RuntimeError("Simulated weather service outage")
 
-    embedder = build_embedder(settings)
-    rag = RAGService(
-        data_dir=settings.data_dir,
-        embedder=embedder,
-        top_k=settings.rag_top_k,
-        min_score=settings.rag_min_score,
-    )
-    rag.build_index()
-    tools, _ = build_tools(rag, FailingWeatherService(), logger=logger)
+    tools, _ = build_tools(live_rag_service, FailingWeatherService(), logger=logger)
     chat_model = build_chat_model(settings)
 
     orchestrator = TripMateOrchestrator(

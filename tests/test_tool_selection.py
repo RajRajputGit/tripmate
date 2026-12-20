@@ -5,8 +5,11 @@ from __future__ import annotations
 import pytest
 from langchain_core.tools import BaseTool
 
-from tripmate.agent.orchestrator import TripMateOrchestrator, create_orchestrator
-from tripmate.config import load_settings, validate_live_credentials
+from tripmate.agent.orchestrator import TripMateOrchestrator, build_chat_model
+from tripmate.config import get_configured_secrets, load_settings, validate_live_credentials
+from tripmate.logging_utils import StructuredLogger
+from tripmate.services.weather_service import WeatherService
+from tripmate.tools.definitions import build_tools
 
 
 class _UnusedModel:
@@ -20,13 +23,23 @@ class _UnusedModel:
 
 
 @pytest.fixture(scope="module")
-def live_orchestrator() -> TripMateOrchestrator:
+def live_orchestrator(live_rag_service) -> TripMateOrchestrator:
     settings = load_settings()
     try:
         validate_live_credentials(settings)
     except ValueError as exc:
         pytest.fail(f"Live test requires valid credentials: {exc}", pytrace=False)
-    return create_orchestrator(settings)
+    logger = StructuredLogger(
+        level=settings.log_level,
+        extra_secrets=get_configured_secrets(settings),
+    )
+    tools, _ = build_tools(live_rag_service, WeatherService(), logger=logger)
+    return TripMateOrchestrator(
+        settings=settings,
+        chat_model=build_chat_model(settings),
+        tools=tools,
+        logger=logger,
+    )
 
 
 def test_empty_input_rejected_before_llm_call() -> None:
